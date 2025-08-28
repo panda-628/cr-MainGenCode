@@ -1,0 +1,236 @@
+<generatedJavaCode>
+ class Car {
+    private String plate;
+    private String model;
+    private double dailyPrice;
+    private boolean isRented;
+    private Rental currentRental;
+
+public Car() {
+        this.isRented = false;
+        this.currentRental = null;
+    }
+    public Car(String plate, String model, double dailyPrice) {
+        this.plate = plate;
+        this.model = model;
+        this.dailyPrice = dailyPrice;
+        this.isRented = false;
+        this.currentRental = null;
+    }
+
+    // Getters and Setters
+    public String getPlate() { return plate; }
+    public void setPlate(String plate) { this.plate = plate; }
+
+    public String getModel() { return model; }
+    public void setModel(String model) { this.model = model; }
+
+    public double getDailyPrice() { return dailyPrice; }
+    public void setDailyPrice(double dailyPrice) { this.dailyPrice = dailyPrice; }
+
+    public boolean isRented() { return isRented; }
+    public void setRented(boolean rented) { isRented = rented; }
+
+    public Rental getCurrentRental() { return currentRental; }
+    public void setCurrentRental(Rental currentRental) { this.currentRental = currentRental; }
+}
+
+ class Customer {
+    private String name;
+    private String surname;
+    private String address;
+    private List<Rental> rentals;
+
+public Customer() {
+        this.rentals = new ArrayList<>();
+    }
+    public Customer(String name, String surname, String address) {
+        this.name = name;
+        this.surname = surname;
+        this.address = address;
+        this.rentals = new ArrayList<>();
+    }
+
+    // Getters and Setters
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
+
+    public String getSurname() { return surname; }
+    public void setSurname(String surname) { this.surname = surname; }
+
+    public String getAddress() { return address; }
+    public void setAddress(String address) { this.address = address; }
+
+    public List<Rental> getRentals() { return rentals; }
+    public void setRentals(List<Rental> rentals) { this.rentals = rentals; }
+}
+
+ class Rental {
+    private Customer customer;
+    private Car car;
+    private LocalDate rentalDate;
+    private LocalDate dueDate;
+    private LocalDate backDate;
+
+public Rental() {
+        this.backDate = null;
+    }
+    public Rental(Customer customer, Car car, LocalDate rentalDate, LocalDate dueDate) {
+        this.customer = customer;
+        this.car = car;
+        this.rentalDate = rentalDate;
+        this.dueDate = dueDate;
+        this.backDate = null;
+    }
+
+    // Getters and Setters
+    public Customer getCustomer() { return customer; }
+    public void setCustomer(Customer customer) { this.customer = customer; }
+
+    public Car getCar() { return car; }
+    public void setCar(Car car) { this.car = car; }
+
+    public LocalDate getRentalDate() { return rentalDate; }
+    public void setRentalDate(LocalDate rentalDate) { this.rentalDate = rentalDate; }
+
+    public LocalDate getDueDate() { return dueDate; }
+    public void setDueDate(LocalDate dueDate) { this.dueDate = dueDate; }
+
+    public LocalDate getBackDate() { return backDate; }
+    public void setBackDate(LocalDate backDate) { this.backDate = backDate; }
+}
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
+
+ class Store {
+    private List<Car> cars;
+    private List<Customer> customers;
+    private List<Rental> rentals;
+
+    public Store() {
+        this.cars = new ArrayList<>();
+        this.customers = new ArrayList<>();
+        this.rentals = new ArrayList<>();
+    }
+
+    public void addCar(Car car) {
+        this.cars.add(car);
+    }
+
+    public void addCustomer(Customer customer) {
+        this.customers.add(customer);
+    }
+
+    public Rental rentCar(Customer customer, Car car, LocalDate rentalDate, LocalDate dueDate) {
+        Rental rental = new Rental(customer, car, rentalDate, dueDate);
+        car.setRented(true);
+        car.setCurrentRental(rental);
+        customer.getRentals().add(rental);
+        this.rentals.add(rental);
+        return rental;
+    }
+
+    public void returnCar(Car car, LocalDate returnDate) {
+        Rental rental = car.getCurrentRental();
+        if (rental != null) {
+            rental.setBackDate(returnDate);
+            car.setRented(false);
+            car.setCurrentRental(null);
+        }
+    }
+
+    /**
+     * Identify available cars in the store.
+     * @return A list of available cars sorted by daily price in ascending order.
+     */
+    public List<Car> identifyAvailableCars() {
+        return this.cars.stream()
+                .filter(car -> !car.isRented())
+                .sorted((c1, c2) -> Double.compare(c1.getDailyPrice(), c2.getDailyPrice()))
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Calculate the total revenue generated by all rentals.
+     * @return The total revenue.
+     */
+    public double calculateTotalRevenue() {
+        double total = 0.0;
+        LocalDate today = LocalDate.now();
+        for (Rental rental : this.rentals) {
+            LocalDate startDate = rental.getRentalDate();
+            LocalDate endDate = rental.getBackDate() != null ? rental.getBackDate() : today;
+            long days = ChronoUnit.DAYS.between(startDate, endDate);
+            total += rental.getCar().getDailyPrice() * days;
+        }
+        return total;
+    }
+
+    /**
+     * List customers with overdue rentals.
+     * @return A list of customers with overdue rentals.
+     */
+    public List<Customer> listOverdueCustomers() {
+        LocalDate today = LocalDate.now();
+        List<Customer> overdueCustomers = new ArrayList<>();
+        for (Rental rental : this.rentals) {
+            if (rental.getBackDate() == null && rental.getDueDate().isBefore(today)) {
+                if (!overdueCustomers.contains(rental.getCustomer())) {
+                    overdueCustomers.add(rental.getCustomer());
+                }
+            }
+        }
+        return overdueCustomers;
+    }
+
+    /**
+     * Determine the average daily price of cars in the store.
+     * @return The average daily price, or 0.0 if no cars are available.
+     */
+    public double averageDailyPrice() {
+        if (this.cars.isEmpty()) {
+            return 0.0;
+        }
+        double sum = this.cars.stream().mapToDouble(Car::getDailyPrice).sum();
+        return sum / this.cars.size();
+    }
+
+    /**
+     * Count the number of cars rented per customer.
+     * @return A map of customers to their rental counts.
+     */
+    public Map<Customer, Long> countRentalsPerCustomer() {
+        Map<Customer, Long> rentalCounts = new HashMap<>();
+        for (Rental rental : this.rentals) {
+            Customer customer = rental.getCustomer();
+            rentalCounts.put(customer, rentalCounts.getOrDefault(customer, 0L) + 1);
+        }
+        return rentalCounts;
+    }
+}
+</generatedJavaCode>
+/*=== COMPILE LOG ===
+2025-06-29 19:47:41
+D:\eclipse-workshop\testCase\RESULT\RQ1\openai\20250629_190110_DMXAPI-DeepSeek-R1-70b\R12_RentedCarGalleryManagementSystem_sample8\src\FJC.java:1: 错误: 需要 class、interface、enum 或 record
+<generatedJavaCode>
+^
+D:\eclipse-workshop\testCase\RESULT\RQ1\openai\20250629_190110_DMXAPI-DeepSeek-R1-70b\R12_RentedCarGalleryManagementSystem_sample8\src\FJC.java:93: 错误: 需要 class、interface、enum 或 record
+import java.time.LocalDate;
+^
+D:\eclipse-workshop\testCase\RESULT\RQ1\openai\20250629_190110_DMXAPI-DeepSeek-R1-70b\R12_RentedCarGalleryManagementSystem_sample8\src\FJC.java:94: 错误: 需要 class、interface、enum 或 record
+import java.util.ArrayList;
+^
+D:\eclipse-workshop\testCase\RESULT\RQ1\openai\20250629_190110_DMXAPI-DeepSeek-R1-70b\R12_RentedCarGalleryManagementSystem_sample8\src\FJC.java:95: 错误: 需要 class、interface、enum 或 record
+import java.util.List;
+^
+D:\eclipse-workshop\testCase\RESULT\RQ1\openai\20250629_190110_DMXAPI-DeepSeek-R1-70b\R12_RentedCarGalleryManagementSystem_sample8\src\FJC.java:96: 错误: 需要 class、interface、enum 或 record
+import java.util.stream.Collectors;
+^
+D:\eclipse-workshop\testCase\RESULT\RQ1\openai\20250629_190110_DMXAPI-DeepSeek-R1-70b\R12_RentedCarGalleryManagementSystem_sample8\src\FJC.java:204: 错误: 需要 class、interface、enum 或 record
+</generatedJavaCode>
+^
+6 个错误
+=== END COMPILE LOG ===*/

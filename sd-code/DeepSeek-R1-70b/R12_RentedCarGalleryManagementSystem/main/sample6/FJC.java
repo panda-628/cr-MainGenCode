@@ -1,0 +1,288 @@
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+class Car {
+    private String plate;
+    private String model;
+    private double dailyPrice;
+    private boolean isRented;
+
+    public Car() {}
+
+    public String getPlate() {
+        return plate;
+    }
+
+    public void setPlate(String plate) {
+        this.plate = plate;
+    }
+
+    public String getModel() {
+        return model;
+    }
+
+    public void setModel(String model) {
+        this.model = model;
+    }
+
+    public double getDailyPrice() {
+        return dailyPrice;
+    }
+
+    public void setDailyPrice(double dailyPrice) {
+        this.dailyPrice = dailyPrice;
+    }
+
+    public boolean isRented() {
+        return isRented;
+    }
+
+    public void setRented(boolean rented) {
+        isRented = rented;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        Car car = (Car) o;
+        return Objects.equals(plate, car.plate);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(plate);
+    }
+}
+
+class Customer {
+    private String name;
+    private String surname;
+    private String address;
+
+    public Customer() {}
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public String getSurname() {
+        return surname;
+    }
+
+    public void setSurname(String surname) {
+        this.surname = surname;
+    }
+
+    public String getAddress() {
+        return address;
+    }
+
+    public void setAddress(String address) {
+        this.address = address;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        Customer customer = (Customer) o;
+        return Objects.equals(name, customer.name) &&
+               Objects.equals(surname, customer.surname) &&
+               Objects.equals(address, customer.address);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(name, surname, address);
+    }
+}
+
+class Rental {
+    private Car car;
+    private Customer customer;
+    private LocalDate rentDate;
+    private LocalDate dueDate;
+    private LocalDate returnDate;
+    private double dailyPrice;
+
+    public Rental() {}
+
+    public Car getCar() {
+        return car;
+    }
+
+    public void setCar(Car car) {
+        this.car = car;
+    }
+
+    public Customer getCustomer() {
+        return customer;
+    }
+
+    public void setCustomer(Customer customer) {
+        this.customer = customer;
+    }
+
+    public LocalDate getRentDate() {
+        return rentDate;
+    }
+
+    public void setRentDate(LocalDate rentDate) {
+        this.rentDate = rentDate;
+    }
+
+    public LocalDate getDueDate() {
+        return dueDate;
+    }
+
+    public void setDueDate(LocalDate dueDate) {
+        this.dueDate = dueDate;
+    }
+
+    public LocalDate getReturnDate() {
+        return returnDate;
+    }
+
+    public void setReturnDate(LocalDate returnDate) {
+        this.returnDate = returnDate;
+    }
+
+    public double getDailyPrice() {
+        return dailyPrice;
+    }
+
+    public void setDailyPrice(double dailyPrice) {
+        this.dailyPrice = dailyPrice;
+    }
+}
+
+ class StoreAssistant {
+    private List<Car> cars;
+    private List<Customer> customers;
+    private List<Rental> rentals;
+
+    public StoreAssistant() {
+        cars = new ArrayList<>();
+        customers = new ArrayList<>();
+        rentals = new ArrayList<>();
+    }
+
+    public List<Car> getCars() {
+        return cars;
+    }
+
+    public void setCars(List<Car> cars) {
+        this.cars = cars;
+    }
+
+    public List<Customer> getCustomers() {
+        return customers;
+    }
+
+    public void setCustomers(List<Customer> customers) {
+        this.customers = customers;
+    }
+
+    public List<Rental> getRentals() {
+        return rentals;
+    }
+
+    public void setRentals(List<Rental> rentals) {
+        this.rentals = rentals;
+    }
+
+    /**
+     * Identify available cars in the store.
+     * A car is available if it is not currently rented.
+     * @return A list of available cars sorted by daily price in ascending order.
+     * If no available cars exist, return an empty list.
+     */
+    public List<Car> identifyAvailableCars() {
+        List<Car> availableCars = new ArrayList<>();
+        for (Car car : cars) {
+            if (!car.isRented()) {
+                availableCars.add(car);
+            }
+        }
+        availableCars.sort(Comparator.comparingDouble(Car::getDailyPrice));
+        return availableCars;
+    }
+
+    /**
+     * Calculate the total revenue generated by all rentals in the store.
+     * @return The total revenue as a double.
+     */
+    public double calculateTotalRevenue() {
+        double totalRevenue = 0.0;
+        LocalDate today = LocalDate.now();
+        for (Rental rental : rentals) {
+            LocalDate rentDate = rental.getRentDate();
+            LocalDate returnDate = rental.getReturnDate() != null ? rental.getReturnDate() : today;
+            long daysRented = ChronoUnit.DAYS.between(rentDate, returnDate);
+            totalRevenue += rental.getDailyPrice() * daysRented;
+        }
+        return totalRevenue;
+    }
+
+    /**
+     * List customers with overdue rentals.
+     * A rental is overdue if the return date is null and the current date is past the due date.
+     * @return A list of customers with overdue rentals. Returns an empty list if no overdue customers exist.
+     */
+    public List<Customer> listOverdueCustomers() {
+        List<Customer> overdueCustomers = new ArrayList<>();
+        LocalDate today = LocalDate.now();
+        for (Rental rental : rentals) {
+            if (rental.getReturnDate() == null && rental.getDueDate().isBefore(today)) {
+                overdueCustomers.add(rental.getCustomer());
+            }
+        }
+        return overdueCustomers;
+    }
+
+    /**
+     * Determine the average daily price of cars in the store.
+     * @return The average daily price as a double. Returns 0.0 if there are no cars.
+     */
+    public double calculateAverageDailyPrice() {
+        if (cars.isEmpty()) {
+            return 0.0;
+        }
+        double total = 0.0;
+        for (Car car : cars) {
+            total += car.getDailyPrice();
+        }
+        return total / cars.size();
+    }
+
+    /**
+     * Count the number of cars rented per customer.
+     * @return A map where the key is the customer and the value is the number of cars rented.
+     * Returns an empty map if no customers have rented cars.
+     */
+    public Map<Customer, Integer> countRentalsPerCustomer() {
+        Map<Customer, Integer> rentalCounts = new HashMap<>();
+        for (Rental rental : rentals) {
+            Customer customer = rental.getCustomer();
+            rentalCounts.put(customer, rentalCounts.getOrDefault(customer, 0) + 1);
+        }
+        return rentalCounts;
+    }
+}
+/*=== COMPILE LOG ===
+2025-06-29 19:49:45
+D:\eclipse-workshop\testCase\RESULT\RQ1\openai\20250629_190110_DMXAPI-DeepSeek-R1-70b\R12_RentedCarGalleryManagementSystem_sample6\src\FJC.java:231: 错误: 程序包ChronoUnit不存在
+            long daysRented = ChronoUnit.DAYS.between(rentDate, returnDate);
+                                        ^
+1 个错误
+=== END COMPILE LOG ===*/
